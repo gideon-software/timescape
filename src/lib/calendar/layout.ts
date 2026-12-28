@@ -16,6 +16,7 @@ import {
   type ResolvedColumns,
   type ResolvedOrientation,
   type ResolvedTitlePlacement,
+  type SupportedFontFamily,
 } from "./types";
 
 export interface LayoutLine {
@@ -127,6 +128,52 @@ function resolveAutoColumns(totalWeeks: number): ResolvedColumns {
   if (totalWeeks <= 32) return 2;
   if (totalWeeks <= 60) return 3;
   return 4;
+}
+
+export function estimateTitleEmWidth(
+  text: string,
+  fontFamily: SupportedFontFamily
+): number {
+  if (!text) return 0;
+  if (fontFamily === "JetBrains Mono") {
+    return text.length * 0.62;
+  }
+  let em = 0;
+  for (const ch of text) {
+    if (ch === " ") em += 0.28;
+    else if ("ilIjtfr.,;:'!|()[]".includes(ch)) em += 0.36;
+    else if ("mwMW@%&—".includes(ch)) em += 0.90;
+    else if (ch >= "A" && ch <= "Z") em += 0.70;
+    else if (ch >= "0" && ch <= "9") em += 0.59;
+    else if (ch === "–") em += 0.56;
+    else em += 0.57;
+  }
+  const familyFactor =
+    fontFamily === "Lora" || fontFamily === "Merriweather" ? 1.06 : 1.0;
+  return em * familyFactor;
+}
+
+export function estimateTitleWidthPt(
+  text: string,
+  fontFamily: SupportedFontFamily,
+  fontSizePt: number
+): number {
+  return estimateTitleEmWidth(text, fontFamily) * fontSizePt;
+}
+
+function fitTitleBannerFontPt(
+  text: string,
+  fontFamily: SupportedFontFamily,
+  targetFontPt: number,
+  boxWidthPt: number,
+  minFontPt = 6.5
+): number {
+  const emWidth = estimateTitleEmWidth(text, fontFamily);
+  if (emWidth <= 0) return targetFontPt;
+  const usableWidthPt = Math.max(20, boxWidthPt - 10);
+  const maxFitPt = usableWidthPt / emWidth;
+  if (maxFitPt >= targetFontPt) return targetFontPt;
+  return Math.max(minFontPt, maxFitPt);
 }
 
 export function computeCalendarLayout(config: CalendarConfig): CalendarLayout {
@@ -243,6 +290,22 @@ export function computeCalendarLayout(config: CalendarConfig): CalendarLayout {
       ? Math.min(paper.widthPt, paper.heightPt)
       : Math.max(paper.widthPt, paper.heightPt);
 
+  // Page geometry: for 2+ columns, divide the physical sheet into mathematically equal
+  // panels so bi-folding and tri-folding land squarely on the dashed fold lines.
+  const marginPt = clamp(config.marginIn, 0.15, 1.0) * 72;
+  const usableHeightPt = pageHeightPt - marginPt * 2;
+
+  const panelWidthPt = pageWidthPt / resolvedColumns;
+  const panelPadX =
+    resolvedColumns >= 2
+      ? Math.min(marginPt, panelWidthPt * 0.14)
+      : marginPt;
+  const horizontalOriginX = panelPadX;
+  const usableWidthPt = pageWidthPt - panelPadX * 2;
+  const gutterPt = resolvedColumns >= 2 ? panelPadX * 2 : 0;
+  const colWidthPt = panelWidthPt - panelPadX * 2;
+  const cellWidthPt = colWidthPt / 7;
+
   // Resolve title placement
   let resolvedTitlePlacement: ResolvedTitlePlacement = "header";
   let titleFallbackNote: string | null = null;
@@ -252,17 +315,43 @@ export function computeCalendarLayout(config: CalendarConfig): CalendarLayout {
   } else if (config.titlePlacement === "auto") {
     const baseRows = Math.ceil(totalWeeks / resolvedColumns);
     const rowsWithTopBanner = Math.ceil((totalWeeks + 1) / resolvedColumns);
-    const balancesGrid =
-      resolvedColumns >= 2 &&
-      (rowsWithTopBanner === baseRows || (totalWeeks + 1) % resolvedColumns === 0);
+    const hasFreeTopRow =
+      resolvedColumns >= 2 && rowsWithTopBanner === baseRows;
 
-    if (preStartEmptyCount >= 4) {
+    const baseDowHeaderHeightPt = clamp(usableHeightPt * 0.036, 15, 24);
+    const baseCellHeightPt = (usableHeightPt - baseDowHeaderHeightPt) / baseRows;
+    const baseMinDim = Math.min(cellWidthPt, baseCellHeightPt);
+    const baseMonthFontPt = clamp(baseMinDim * 0.42, 7.5, 16);
+
+    const titleEmWidth = estimateTitleEmWidth(fallbackTitle, config.fontFamily);
+    const preWidthPt = preStartEmptyCount * cellWidthPt;
+    const postWidthPt = postEndEmptyCount * cellWidthPt;
+    const preTargetFontPt = clamp(
+      Math.min(baseCellHeightPt * 0.44, preWidthPt * 0.14),
+      7.5,
+      16
+    );
+    const preMaxFitFontPt =
+      preStartEmptyCount > 0 && titleEmWidth > 0
+        ? Math.max(0, preWidthPt - 10) / titleEmWidth
+        : 0;
+    const topMaxFitFontPt =
+      titleEmWidth > 0 ? Math.max(0, colWidthPt - 10) / titleEmWidth : 0;
+    const postMaxFitFontPt =
+      postEndEmptyCount > 0 && titleEmWidth > 0
+        ? Math.max(0, postWidthPt - 10) / titleEmWidth
+        : 0;
+
+    const inlineMinComfortPt = Math.max(8.5, baseMonthFontPt * 0.80);
+    const topMinComfortPt = Math.max(9.0, baseMonthFontPt * 0.82);
+
+    if (preStartEmptyCount >= 4 && preMaxFitFontPt >= preTargetFontPt) {
       resolvedTitlePlacement = "pre_start";
-    } else if (balancesGrid) {
+    } else if (hasFreeTopRow && topMaxFitFontPt >= topMinComfortPt) {
       resolvedTitlePlacement = "top_row";
-    } else if (preStartEmptyCount >= 3) {
+    } else if (preStartEmptyCount >= 3 && preMaxFitFontPt >= inlineMinComfortPt) {
       resolvedTitlePlacement = "pre_start";
-    } else if (postEndEmptyCount >= 3) {
+    } else if (postEndEmptyCount >= 3 && postMaxFitFontPt >= inlineMinComfortPt) {
       resolvedTitlePlacement = "end";
     } else {
       resolvedTitlePlacement = "header";
@@ -289,21 +378,6 @@ export function computeCalendarLayout(config: CalendarConfig): CalendarLayout {
     totalWeeks + (resolvedTitlePlacement === "top_row" ? 1 : 0);
   const rowsPerCol = Math.ceil(slotCount / resolvedColumns);
 
-  // Page geometry: for 2+ columns, divide the physical sheet into mathematically equal
-  // panels so bi-folding and tri-folding land squarely on the dashed fold lines.
-  const marginPt = clamp(config.marginIn, 0.15, 1.0) * 72;
-  const usableHeightPt = pageHeightPt - marginPt * 2;
-
-  const panelWidthPt = pageWidthPt / resolvedColumns;
-  const panelPadX =
-    resolvedColumns >= 2
-      ? Math.min(marginPt, panelWidthPt * 0.14)
-      : marginPt;
-  const horizontalOriginX = panelPadX;
-  const usableWidthPt = pageWidthPt - panelPadX * 2;
-  const gutterPt = resolvedColumns >= 2 ? panelPadX * 2 : 0;
-  const colWidthPt = panelWidthPt - panelPadX * 2;
-
   const headerGapPt = resolvedTitlePlacement === "header" ? 6 : 0;
   const headerHeightPt =
     resolvedTitlePlacement === "header"
@@ -316,7 +390,6 @@ export function computeCalendarLayout(config: CalendarConfig): CalendarLayout {
   const dowHeaderHeightPt = clamp(availableColHeightPt * 0.036, 15, 24);
   const bodyHeightPt = availableColHeightPt - dowHeaderHeightPt;
   const cellHeightPt = bodyHeightPt / rowsPerCol;
-  const cellWidthPt = colWidthPt / 7;
 
   // Font sizing responsive to cell geometry & user scale
   const scaleFactor =
@@ -405,7 +478,14 @@ export function computeCalendarLayout(config: CalendarConfig): CalendarLayout {
   // Title banner geometry
   let titleBanner: LayoutTitleBanner | null = null;
   if (resolvedTitlePlacement === "header") {
-    const fontSizePt = clamp(headerHeightPt * 0.68, 12, 24);
+    const targetFontPt = clamp(headerHeightPt * 0.68, 12, 24);
+    const fontSizePt = fitTitleBannerFontPt(
+      fallbackTitle,
+      config.fontFamily,
+      targetFontPt,
+      usableWidthPt,
+      6.5
+    );
     titleBanner = {
       placement: "header",
       text: fallbackTitle,
@@ -417,7 +497,14 @@ export function computeCalendarLayout(config: CalendarConfig): CalendarLayout {
     };
   } else if (resolvedTitlePlacement === "top_row") {
     const col0 = columns[0];
-    const fontSizePt = clamp(cellHeightPt * 0.50, 9, 19);
+    const targetFontPt = clamp(cellHeightPt * 0.50, 9, 19);
+    const fontSizePt = fitTitleBannerFontPt(
+      fallbackTitle,
+      config.fontFamily,
+      targetFontPt,
+      col0.gridWidth,
+      6.5
+    );
     titleBanner = {
       placement: "top_row",
       text: fallbackTitle,
@@ -432,7 +519,18 @@ export function computeCalendarLayout(config: CalendarConfig): CalendarLayout {
     const rowIdx = weekSlotOffset;
     const y = col0.gridY + rowIdx * cellHeightPt;
     const width = preStartEmptyCount * cellWidthPt;
-    const fontSizePt = clamp(Math.min(cellHeightPt * 0.44, width * 0.14), 7.5, 16);
+    const targetFontPt = clamp(
+      Math.min(cellHeightPt * 0.44, width * 0.14),
+      7.5,
+      16
+    );
+    const fontSizePt = fitTitleBannerFontPt(
+      fallbackTitle,
+      config.fontFamily,
+      targetFontPt,
+      width,
+      6.5
+    );
     titleBanner = {
       placement: "pre_start",
       text: fallbackTitle,
@@ -451,7 +549,18 @@ export function computeCalendarLayout(config: CalendarConfig): CalendarLayout {
     const x = lastCol.gridX + startDayCol * cellWidthPt;
     const y = lastCol.gridY + lastRowIdx * cellHeightPt;
     const width = postEndEmptyCount * cellWidthPt;
-    const fontSizePt = clamp(Math.min(cellHeightPt * 0.44, width * 0.14), 7.5, 16);
+    const targetFontPt = clamp(
+      Math.min(cellHeightPt * 0.44, width * 0.14),
+      7.5,
+      16
+    );
+    const fontSizePt = fitTitleBannerFontPt(
+      fallbackTitle,
+      config.fontFamily,
+      targetFontPt,
+      width,
+      6.5
+    );
     titleBanner = {
       placement: "end",
       text: fallbackTitle,

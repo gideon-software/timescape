@@ -2,7 +2,10 @@
 
 import React from "react";
 import { getCellHolidayPlacement } from "@/lib/calendar/cellTextLayout";
-import type { CalendarLayout } from "@/lib/calendar/layout";
+import {
+  estimateTitleWidthPt,
+  type CalendarLayout,
+} from "@/lib/calendar/layout";
 import type { CalendarConfig } from "@/lib/calendar/types";
 
 interface CalendarSvgProps {
@@ -109,8 +112,12 @@ export function CalendarSvg({ layout, config, className = "" }: CalendarSvgProps
           textAnchor="middle"
           dominantBaseline="central"
           textLength={
-            layout.titleBanner.text.length * layout.titleBanner.fontSizePt * 0.56 >
-            layout.titleBanner.width - 10
+            estimateTitleWidthPt(
+              layout.titleBanner.text,
+              config.fontFamily,
+              layout.titleBanner.fontSizePt
+            ) >
+            layout.titleBanner.width - 8
               ? Math.max(20, layout.titleBanner.width - 10)
               : undefined
           }

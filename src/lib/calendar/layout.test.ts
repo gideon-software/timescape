@@ -191,4 +191,72 @@ describe("computeCalendarLayout", () => {
     assert.ok(stepped.monthDividers.length > horizontal.monthDividers.length);
     assert.equal(none.monthDividers.length, 0);
   });
+
+  it("promotes 2027-2028 Academic Calendar (Sunday-first) from cramped pre_start to balancing top_row", () => {
+    const layout = computeCalendarLayout({
+      ...DEFAULT_CALENDAR_CONFIG,
+      startDate: "2027-07-01",
+      endDate: "2028-06-30",
+      weekStart: "sunday",
+      columns: "auto",
+      orientation: "auto",
+      titlePlacement: "auto",
+    });
+
+    assert.equal(layout.valid, true);
+    assert.equal(layout.preStartEmptyCount, 4);
+    assert.equal(layout.totalWeeks, 53);
+    assert.equal(layout.resolvedColumns, 3);
+    assert.equal(layout.resolvedTitlePlacement, "top_row");
+    assert.equal(layout.rowsPerCol, 18);
+    assert.ok(layout.columns.every((col) => col.rowCount === 18));
+    assert.ok(layout.titleBanner);
+    assert.ok(layout.titleBanner.fontSizePt >= 12);
+  });
+
+  it("keeps short titles inline in pre_start when they fit comfortably", () => {
+    const layout = computeCalendarLayout({
+      ...DEFAULT_CALENDAR_CONFIG,
+      startDate: "2027-07-01",
+      endDate: "2028-06-30",
+      weekStart: "sunday",
+      customTitle: "2027–2028",
+      columns: "auto",
+      orientation: "auto",
+      titlePlacement: "auto",
+    });
+
+    assert.equal(layout.valid, true);
+    assert.equal(layout.resolvedTitlePlacement, "pre_start");
+  });
+
+  it("promotes very long titles to page header instead of cramming into pre_start or top_row", () => {
+    const academicLong = computeCalendarLayout({
+      ...DEFAULT_CALENDAR_CONFIG,
+      startDate: "2027-07-01",
+      endDate: "2028-06-30",
+      weekStart: "sunday",
+      customTitle: "Smith Family 2027–2028 School Schedule",
+      columns: "auto",
+      orientation: "auto",
+      titlePlacement: "auto",
+    });
+    assert.equal(academicLong.valid, true);
+    assert.equal(academicLong.resolvedTitlePlacement, "header");
+
+    const full2028Long = computeCalendarLayout({
+      ...DEFAULT_CALENDAR_CONFIG,
+      startDate: "2028-01-01",
+      endDate: "2028-12-31",
+      weekStart: "sunday",
+      customTitle: "Smith Family 2027–2028 School Schedule",
+      columns: "auto",
+      orientation: "auto",
+      titlePlacement: "auto",
+    });
+    assert.equal(full2028Long.valid, true);
+    assert.equal(full2028Long.totalWeeks, 54);
+    assert.equal(full2028Long.preStartEmptyCount, 6);
+    assert.equal(full2028Long.resolvedTitlePlacement, "header");
+  });
 });
