@@ -22,6 +22,7 @@ describe("urlParams", () => {
       fontScale: "large" as const,
       dayNumberPosition: "top-right" as const,
       weekendShading: true,
+      weekendShadeStrength: 18,
       monthDividerStyle: "stepped" as const,
       showHolidays: true,
       showFoldLines: false,
@@ -47,6 +48,7 @@ describe("urlParams", () => {
     assert.equal(partial.fontScale, "large");
     assert.equal(partial.dayNumberPosition, "top-right");
     assert.equal(partial.weekendShading, true);
+    assert.equal(partial.weekendShadeStrength, 18);
     assert.equal(partial.monthDividerStyle, "stepped");
     assert.equal(partial.showHolidays, true);
     assert.equal(partial.showFoldLines, false);
@@ -55,6 +57,39 @@ describe("urlParams", () => {
     const unknownParsed = parseUrlConfig("?t=classic-blue");
     assert.equal(unknownParsed.hasParams, false);
     assert.equal(unknownParsed.partial.themeId, undefined);
+  });
+
+  it("omits s and e dates for named presets so shared links stay evergreen", () => {
+    const nextYearUrl = buildShareableUrl(
+      {
+        ...DEFAULT_CALENDAR_CONFIG,
+        preset: "next_year",
+        startDate: "2027-01-01",
+        endDate: "2027-12-31",
+      },
+      "https://timescape.gideonsoftware.com"
+    );
+    const nextYearParams = new URL(nextYearUrl).searchParams;
+    assert.equal(nextYearParams.get("p"), "next_year");
+    assert.equal(nextYearParams.get("s"), null);
+    assert.equal(nextYearParams.get("e"), null);
+
+    const summerUrl = buildShareableUrl(
+      {
+        ...DEFAULT_CALENDAR_CONFIG,
+        preset: "summer",
+        startDate: "2027-05-30",
+        endDate: "2027-09-11",
+      },
+      "https://timescape.gideonsoftware.com"
+    );
+    const summerParams = new URL(summerUrl).searchParams;
+    assert.equal(summerParams.get("p"), "summer");
+    assert.equal(summerParams.get("s"), null);
+    assert.equal(summerParams.get("e"), null);
+
+    const customOnlyDates = parseUrlConfig("?s=2027-02-01&e=2027-04-30");
+    assert.equal(customOnlyDates.partial.preset, "custom");
   });
 
   it("ignores invalid query values cleanly", () => {

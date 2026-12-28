@@ -126,6 +126,7 @@ export async function generateCalendarPdf(
   const gridRgb = hexToRgb(layout.theme.gridBorder);
   const textRgb = hexToRgb(layout.theme.text);
   const mutedRgb = hexToRgb(layout.theme.textMuted);
+  const holidayMutedRgb = hexToRgb("#475569");
   const whiteRgb = rgb(1, 1, 1);
 
   // Page white background
@@ -294,8 +295,8 @@ export async function generateCalendarPdf(
         y: hBaseline,
         size: hSize,
         font: regularFont,
-        color: useAccent ? accentRgb : mutedRgb,
-        opacity: useAccent ? 0.8 : 1,
+        color: useAccent ? accentRgb : holidayMutedRgb,
+        opacity: 1,
       });
     }
   }
@@ -320,15 +321,16 @@ export async function generateCalendarPdf(
     });
   }
 
-  // 7. Subtle full-height dashed fold lines (no edge ticks)
+  // 7. Printable full-height dashed fold lines (no edge ticks)
+  const foldLineRgb = hexToRgb("#64748B");
   for (const line of layout.foldLines) {
     page.drawLine({
       start: { x: line.x1, y: py(line.y1) },
       end: { x: line.x2, y: py(line.y2) },
-      thickness: 0.45,
-      color: mutedRgb,
-      dashArray: [3, 3.5],
-      opacity: 0.55,
+      thickness: 0.75,
+      color: foldLineRgb,
+      dashArray: [4, 4],
+      opacity: 0.8,
     });
   }
 

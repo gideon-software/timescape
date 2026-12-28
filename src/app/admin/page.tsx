@@ -421,7 +421,7 @@ export default function AdminPage() {
             <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
               {[
                 { label: "Overflow days", val: opts.showOverflowDays },
-                { label: "Subtle fold lines", val: opts.showFoldLines },
+                { label: "Fold lines", val: opts.showFoldLines },
                 { label: "US federal holidays", val: opts.showHolidays },
                 { label: "Weekend shading", val: opts.weekendShading },
               ].map((item) => (

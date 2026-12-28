@@ -7,7 +7,7 @@ import {
   getDayOfWeek,
   validateDateRange,
 } from "./presets";
-import { getThemeById } from "./themes";
+import { blendHexWithWhite, getThemeById } from "./themes";
 import {
   PAPER_SIZES,
   WEEKDAY_LABELS,
@@ -289,14 +289,20 @@ export function computeCalendarLayout(config: CalendarConfig): CalendarLayout {
     totalWeeks + (resolvedTitlePlacement === "top_row" ? 1 : 0);
   const rowsPerCol = Math.ceil(slotCount / resolvedColumns);
 
-  // Page geometry (strictly bounded inside margins)
+  // Page geometry: for 2+ columns, divide the physical sheet into mathematically equal
+  // panels so bi-folding and tri-folding land squarely on the dashed fold lines.
   const marginPt = clamp(config.marginIn, 0.15, 1.0) * 72;
-  const usableWidthPt = pageWidthPt - marginPt * 2;
   const usableHeightPt = pageHeightPt - marginPt * 2;
 
-  const gutterPt = resolvedColumns >= 2 ? 14 : 0;
-  const totalGutterPt = gutterPt * (resolvedColumns - 1);
-  const colWidthPt = (usableWidthPt - totalGutterPt) / resolvedColumns;
+  const panelWidthPt = pageWidthPt / resolvedColumns;
+  const panelPadX =
+    resolvedColumns >= 2
+      ? Math.min(marginPt, panelWidthPt * 0.14)
+      : marginPt;
+  const horizontalOriginX = panelPadX;
+  const usableWidthPt = pageWidthPt - panelPadX * 2;
+  const gutterPt = resolvedColumns >= 2 ? panelPadX * 2 : 0;
+  const colWidthPt = panelWidthPt - panelPadX * 2;
 
   const headerGapPt = resolvedTitlePlacement === "header" ? 6 : 0;
   const headerHeightPt =
@@ -326,10 +332,10 @@ export function computeCalendarLayout(config: CalendarConfig): CalendarLayout {
   );
   const holidayFontPt = clamp(cellHeightPt * 0.16 * scaleFactor, 3.8, 7);
 
-  // Build column descriptors
+  // Build column descriptors centered cleanly within each equal physical panel
   const columns: LayoutColumn[] = [];
   for (let c = 0; c < resolvedColumns; c++) {
-    const colX = marginPt + c * (colWidthPt + gutterPt);
+    const colX = c * panelWidthPt + panelPadX;
     const startSlot = c * rowsPerCol;
     const endSlot = Math.min(slotCount, (c + 1) * rowsPerCol);
     const rowCount = Math.max(0, endSlot - startSlot);
@@ -353,6 +359,9 @@ export function computeCalendarLayout(config: CalendarConfig): CalendarLayout {
   const weekSlotOffset = resolvedTitlePlacement === "top_row" ? 1 : 0;
   const cells: LayoutCell[] = [];
   const cellLookup = new Map<string, LayoutCell>();
+  const weekendFill = config.weekendShading
+    ? blendHexWithWhite(theme.accent, config.weekendShadeStrength)
+    : null;
 
   for (let w = 0; w < totalWeeks; w++) {
     const slot = w + weekSlotOffset;
@@ -371,8 +380,8 @@ export function computeCalendarLayout(config: CalendarConfig): CalendarLayout {
 
       let bgColor: string | null = null;
       if (!isSuppressedByTitle && (raw.inRange || config.showOverflowDays)) {
-        if (config.weekendShading && raw.isWeekend) {
-          bgColor = theme.weekendBg;
+        if (weekendFill && raw.isWeekend) {
+          bgColor = weekendFill;
         }
       }
 
@@ -400,7 +409,7 @@ export function computeCalendarLayout(config: CalendarConfig): CalendarLayout {
     titleBanner = {
       placement: "header",
       text: fallbackTitle,
-      x: marginPt,
+      x: horizontalOriginX,
       y: marginPt,
       width: usableWidthPt,
       height: headerHeightPt,
@@ -544,11 +553,11 @@ export function computeCalendarLayout(config: CalendarConfig): CalendarLayout {
     }
   }
 
-  // Subtle full-height dashed fold lines centered in inter-column gutters (no tick marks)
+  // Subtle full-height dashed fold lines at exact equal physical panel divisions
   const foldLines: LayoutLine[] = [];
   if (config.showFoldLines && resolvedColumns >= 2) {
     for (let c = 0; c < resolvedColumns - 1; c++) {
-      const fx = columns[c].x + columns[c].width + gutterPt / 2;
+      const fx = (c + 1) * panelWidthPt;
       foldLines.push({
         x1: fx,
         y1: 0,

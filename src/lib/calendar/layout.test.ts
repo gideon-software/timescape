@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { computeCalendarLayout } from "./layout";
 import { getPresetDateRange } from "./presets";
-import { CALENDAR_THEMES, getThemeById, isValidThemeId } from "./themes";
+import { CALENDAR_THEMES, blendHexWithWhite, getThemeById, isValidThemeId } from "./themes";
 import { DEFAULT_CALENDAR_CONFIG } from "./types";
 
 describe("computeCalendarLayout", () => {
@@ -112,8 +112,8 @@ describe("computeCalendarLayout", () => {
     assert.deepEqual(mon3.weekdayLabels, ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
   });
 
-  it("draws full-height dashed fold lines with no edge ticks", () => {
-    const layout = computeCalendarLayout({
+  it("draws full-height dashed fold lines at exact equal physical thirds/halves with no edge ticks", () => {
+    const tri = computeCalendarLayout({
       ...DEFAULT_CALENDAR_CONFIG,
       paperSize: "letter",
       columns: 3,
@@ -121,12 +121,51 @@ describe("computeCalendarLayout", () => {
       showFoldLines: true,
     });
 
-    assert.equal(layout.valid, true);
-    assert.equal(layout.foldLines.length, 2);
-    for (const line of layout.foldLines) {
+    assert.equal(tri.valid, true);
+    assert.equal(tri.foldLines.length, 2);
+    assert.equal(tri.pageWidthPt, 792);
+    assert.ok(Math.abs(tri.foldLines[0].x1 - 264) < 0.01);
+    assert.ok(Math.abs(tri.foldLines[1].x1 - 528) < 0.01);
+    for (const line of tri.foldLines) {
       assert.equal(line.y1, 0);
-      assert.equal(line.y2, layout.pageHeightPt);
+      assert.equal(line.y2, tri.pageHeightPt);
     }
+    // Gutter symmetry around fold lines
+    const col0Right = tri.columns[0].x + tri.columns[0].width;
+    const col1Left = tri.columns[1].x;
+    assert.ok(Math.abs((tri.foldLines[0].x1 - col0Right) - (col1Left - tri.foldLines[0].x1)) < 0.01);
+
+    const bi = computeCalendarLayout({
+      ...DEFAULT_CALENDAR_CONFIG,
+      paperSize: "letter",
+      columns: 2,
+      orientation: "landscape",
+      showFoldLines: true,
+    });
+    assert.equal(bi.foldLines.length, 1);
+    assert.ok(Math.abs(bi.foldLines[0].x1 - 396) < 0.01);
+  });
+
+  it("blends weekend shading dynamically from accent color and strength", () => {
+    const light = blendHexWithWhite("#4A86E8", 6);
+    const strong = blendHexWithWhite("#4A86E8", 20);
+    assert.notEqual(light, strong);
+    assert.ok(strong < light); // darker hex value
+
+    const l1 = computeCalendarLayout({
+      ...DEFAULT_CALENDAR_CONFIG,
+      weekendShading: true,
+      weekendShadeStrength: 6,
+    });
+    const l2 = computeCalendarLayout({
+      ...DEFAULT_CALENDAR_CONFIG,
+      weekendShading: true,
+      weekendShadeStrength: 20,
+    });
+    const wk1 = l1.cells.find((c) => c.isWeekend && c.inRange);
+    const wk2 = l2.cells.find((c) => c.isWeekend && c.inRange);
+    assert.equal(wk1?.bgColor, light);
+    assert.equal(wk2?.bgColor, strong);
   });
 
   it("adds stepped vertical month dividers only in stepped mode", () => {

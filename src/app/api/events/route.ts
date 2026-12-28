@@ -70,6 +70,10 @@ export async function POST(request: Request) {
     showFoldLines: Boolean(rawOpts.showFoldLines),
     highlightWeekends: Boolean(rawOpts.highlightWeekends),
     weekendShading: Boolean(rawOpts.weekendShading),
+    weekendShadeStrength: Math.max(
+      4,
+      Math.min(24, Math.round(Number(rawOpts.weekendShadeStrength) || 10))
+    ),
     showHolidays: Boolean(rawOpts.showHolidays),
     monthDividerStyle:
       rawOpts.monthDividerStyle === "stepped" ||

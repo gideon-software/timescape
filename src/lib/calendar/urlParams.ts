@@ -4,6 +4,8 @@ import {
   DEFAULT_CALENDAR_CONFIG,
   MARGIN_OPTIONS,
   SUPPORTED_FONT_FAMILIES,
+  WEEKEND_SHADE_MAX,
+  WEEKEND_SHADE_MIN,
   type CalendarConfig,
   type ColumnsSetting,
   type DatePreset,
@@ -82,6 +84,11 @@ export function parseUrlConfig(
   const end = params.get("e");
   if (end && parseIsoDate(end)) set("endDate", end);
 
+  // If explicit start/end dates are supplied without a preset, treat as custom
+  if (!partial.preset && (partial.startDate || partial.endDate)) {
+    set("preset", "custom");
+  }
+
   const title = params.get("title");
   if (title !== null) {
     set("customTitle", title.slice(0, 80));
@@ -151,6 +158,14 @@ export function parseUrlConfig(
   const wbg = parseBool(params.get("wbg"));
   if (wbg !== undefined) set("weekendShading", wbg);
 
+  const wbs = params.get("wbs");
+  if (wbs !== null) {
+    const num = Math.round(Number(wbs));
+    if (!Number.isNaN(num) && num >= WEEKEND_SHADE_MIN && num <= WEEKEND_SHADE_MAX) {
+      set("weekendShadeStrength", num);
+    }
+  }
+
   const md = params.get("md");
   if (md && VALID_DIVIDERS.has(md as MonthDividerStyle)) {
     set("monthDividerStyle", md as MonthDividerStyle);
@@ -171,10 +186,10 @@ export function buildShareableUrl(
   const def = DEFAULT_CALENDAR_CONFIG;
 
   params.set("p", config.preset);
-  if (config.preset === "custom" || config.startDate !== def.startDate) {
+  // Only include explicit start/end dates for custom ranges so named presets
+  // (e.g. ?p=next_year, ?p=summer) stay evergreen when opened in future years.
+  if (config.preset === "custom") {
     params.set("s", config.startDate);
-  }
-  if (config.preset === "custom" || config.endDate !== def.endDate) {
     params.set("e", config.endDate);
   }
   if (config.customTitle.trim()) params.set("title", config.customTitle.trim());
@@ -202,6 +217,9 @@ export function buildShareableUrl(
   }
   if (config.weekendShading !== def.weekendShading) {
     params.set("wbg", config.weekendShading ? "1" : "0");
+  }
+  if (config.weekendShadeStrength !== def.weekendShadeStrength) {
+    params.set("wbs", String(config.weekendShadeStrength));
   }
   if (config.monthDividerStyle !== def.monthDividerStyle) {
     params.set("md", config.monthDividerStyle);

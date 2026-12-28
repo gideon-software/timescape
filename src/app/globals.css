@@ -639,6 +639,30 @@ body {
   transform: translateX(15px);
 }
 
+/* Indented sub-control (e.g. weekend shading strength slider) */
+.sub-control {
+  padding: 0.55rem 0.7rem 0.5rem;
+  background: var(--bg-glass);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.range-slider {
+  width: 100%;
+  accent-color: var(--toggle-active, var(--primary));
+  cursor: pointer;
+}
+
+.range-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.68rem;
+  color: var(--text-subtle);
+}
+
 /* Position 5-point picker */
 .pos-picker {
   display: grid;

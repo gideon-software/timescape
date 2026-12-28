@@ -24,13 +24,17 @@ import {
   getAutoCalendarTitle,
   getPresetDateRange,
 } from "@/lib/calendar/presets";
-import { CALENDAR_THEMES, isValidThemeId } from "@/lib/calendar/themes";
+import { CALENDAR_THEMES, blendHexWithWhite, isValidThemeId } from "@/lib/calendar/themes";
 import {
   DEFAULT_CALENDAR_CONFIG,
+  DEFAULT_WEEKEND_SHADE_STRENGTH,
   MARGIN_OPTIONS,
   PAPER_SIZES,
   SUPPORTED_FONT_FAMILIES,
   WEEKDAY_LABELS,
+  WEEKEND_SHADE_MAX,
+  WEEKEND_SHADE_MIN,
+  WEEKEND_SHADE_STEP,
   type CalendarConfig,
   type ColumnsSetting,
   type DatePreset,
@@ -67,11 +71,19 @@ function sanitizeStoredConfig(raw: unknown, fallback: CalendarConfig): CalendarC
   delete rest.showWeekNumbers;
 
   const themeId = isValidThemeId(obj.themeId) ? obj.themeId : fallback.themeId;
+  const rawStrength = Number(obj.weekendShadeStrength);
+  const weekendShadeStrength =
+    !Number.isNaN(rawStrength) &&
+    rawStrength >= WEEKEND_SHADE_MIN &&
+    rawStrength <= WEEKEND_SHADE_MAX
+      ? Math.round(rawStrength)
+      : DEFAULT_WEEKEND_SHADE_STRENGTH;
 
-  return {
+  const merged: CalendarConfig = {
     ...fallback,
     ...rest,
     themeId,
+    weekendShadeStrength,
     startDate:
       typeof obj.startDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(obj.startDate)
         ? obj.startDate
@@ -81,6 +93,15 @@ function sanitizeStoredConfig(raw: unknown, fallback: CalendarConfig): CalendarC
         ? obj.endDate
         : fallback.endDate,
   };
+
+  // Recompute dates dynamically for named presets so saved defaults never go stale
+  if (merged.preset !== "custom") {
+    const fresh = getPresetDateRange(merged.preset, undefined, merged.weekStart);
+    merged.startDate = fresh.startDate;
+    merged.endDate = fresh.endDate;
+  }
+
+  return merged;
 }
 
 export default function HomePage() {
@@ -120,12 +141,8 @@ export default function HomePage() {
 
       if (hasParams) {
         initial = { ...loadedDefaults, ...partial };
-        if (
-          partial.preset &&
-          partial.preset !== "custom" &&
-          !partial.startDate &&
-          !partial.endDate
-        ) {
+        // Named presets always resolve dynamically to today's equivalent dates
+        if (partial.preset && partial.preset !== "custom") {
           const range = getPresetDateRange(
             partial.preset,
             undefined,
@@ -222,6 +239,7 @@ export default function HomePage() {
             showFoldLines: config.showFoldLines,
             highlightWeekends: config.highlightWeekends,
             weekendShading: config.weekendShading,
+            weekendShadeStrength: config.weekendShadeStrength,
             showHolidays: config.showHolidays,
             monthDividerStyle: config.monthDividerStyle,
             dayNumberPosition: config.dayNumberPosition,
@@ -561,7 +579,7 @@ export default function HomePage() {
                     <span className="toggle-row-text">
                       <span>Show overflow days</span>
                       <span className="toggle-row-note">
-                        Subtle dates before start and after end
+                        Subtle dates before start and after end dates
                       </span>
                     </span>
                     <input
@@ -576,7 +594,7 @@ export default function HomePage() {
 
                   <label className="toggle-row">
                     <span className="toggle-row-text">
-                      <span>Subtle fold lines</span>
+                      <span>Fold lines</span>
                       <span className="toggle-row-note">
                         {layout.resolvedColumns >= 2
                           ? "Full-height dashed creases between columns"
@@ -588,16 +606,6 @@ export default function HomePage() {
                       className="switch-input"
                       checked={config.showFoldLines}
                       onChange={(e) => update("showFoldLines", e.target.checked)}
-                    />
-                  </label>
-
-                  <label className="toggle-row">
-                    <span>US federal holidays</span>
-                    <input
-                      type="checkbox"
-                      className="switch-input"
-                      checked={config.showHolidays}
-                      onChange={(e) => update("showHolidays", e.target.checked)}
                     />
                   </label>
                 </div>
@@ -783,7 +791,7 @@ export default function HomePage() {
                   </label>
 
                   <label className="toggle-row">
-                    <span>Subtle weekend shading</span>
+                    <span>Weekend shading</span>
                     <input
                       type="checkbox"
                       className="switch-input"
@@ -791,6 +799,55 @@ export default function HomePage() {
                       onChange={(e) =>
                         update("weekendShading", e.target.checked)
                       }
+                    />
+                  </label>
+
+                  {config.weekendShading && (
+                    <div className="sub-control">
+                      <div className="field-label">
+                        <span>Shading strength</span>
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem" }}>
+                          <span
+                            className="swatch-dot"
+                            style={{
+                              width: 12,
+                              height: 12,
+                              backgroundColor: blendHexWithWhite(
+                                layout.theme.accent,
+                                config.weekendShadeStrength
+                              ),
+                            }}
+                            aria-hidden="true"
+                          />
+                          <span className="field-hint">{config.weekendShadeStrength}%</span>
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        className="range-slider"
+                        aria-label="Weekend shading strength"
+                        min={WEEKEND_SHADE_MIN}
+                        max={WEEKEND_SHADE_MAX}
+                        step={WEEKEND_SHADE_STEP}
+                        value={config.weekendShadeStrength}
+                        onChange={(e) =>
+                          update("weekendShadeStrength", Number(e.target.value))
+                        }
+                      />
+                      <div className="range-labels">
+                        <span>Lighter</span>
+                        <span>Darker (print)</span>
+                      </div>
+                    </div>
+                  )}
+
+                  <label className="toggle-row">
+                    <span>US federal holidays</span>
+                    <input
+                      type="checkbox"
+                      className="switch-input"
+                      checked={config.showHolidays}
+                      onChange={(e) => update("showHolidays", e.target.checked)}
                     />
                   </label>
                 </div>

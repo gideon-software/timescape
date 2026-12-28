@@ -67,8 +67,12 @@ export interface CalendarTheme {
   gridBorder: string;
   text: string;
   textMuted: string;
-  weekendBg: string;
 }
+
+export const WEEKEND_SHADE_MIN = 4;
+export const WEEKEND_SHADE_MAX = 24;
+export const WEEKEND_SHADE_STEP = 2;
+export const DEFAULT_WEEKEND_SHADE_STRENGTH = 10;
 
 export interface CalendarConfig {
   preset: DatePreset;
@@ -90,6 +94,7 @@ export interface CalendarConfig {
   weekdayStyle: WeekdayStyle;
   highlightWeekends: boolean;
   weekendShading: boolean;
+  weekendShadeStrength: number;
   monthDividerStyle: MonthDividerStyle;
   showHolidays: boolean;
 }
@@ -130,6 +135,7 @@ export const DEFAULT_CALENDAR_CONFIG: CalendarConfig = {
   weekdayStyle: "1",
   highlightWeekends: true,
   weekendShading: false,
+  weekendShadeStrength: DEFAULT_WEEKEND_SHADE_STRENGTH,
   monthDividerStyle: "horizontal",
   showHolidays: false,
 };

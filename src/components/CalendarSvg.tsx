@@ -199,9 +199,8 @@ export function CalendarSvg({ layout, config, className = "" }: CalendarSvgProps
         const holidayColor =
           config.highlightWeekends && cell.isWeekend
             ? layout.theme.accent
-            : layout.theme.textMuted;
-        const holidayOpacity =
-          config.highlightWeekends && cell.isWeekend ? 0.8 : 1;
+            : "#475569";
+        const holidayOpacity = 1;
 
         return (
           <g key={`day-${cell.isoDate}-${cell.colIndex}`}>
@@ -280,7 +279,7 @@ export function CalendarSvg({ layout, config, className = "" }: CalendarSvgProps
         ))}
       </g>
 
-      {/* 7. Subtle full-height dashed fold lines (no edge ticks) */}
+      {/* 7. Printable full-height dashed fold lines (no edge ticks) */}
       {layout.foldLines.map((line, i) => (
         <line
           key={`fl-${i}`}
@@ -288,10 +287,10 @@ export function CalendarSvg({ layout, config, className = "" }: CalendarSvgProps
           y1={line.y1}
           x2={line.x2}
           y2={line.y2}
-          stroke={layout.theme.textMuted}
-          strokeWidth={0.45}
-          strokeDasharray="3 3.5"
-          opacity={0.55}
+          stroke="#64748B"
+          strokeWidth={0.75}
+          strokeDasharray="4 4"
+          opacity={0.8}
         />
       ))}
     </svg>
