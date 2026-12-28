@@ -238,7 +238,7 @@ export default function AdminPage() {
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <header className="app-header">
-        <div className="app-header-inner">
+        <div className="app-header-inner admin-header-inner">
           <div className="brand">
             <TimescapeLogo size={40} />
             <div>

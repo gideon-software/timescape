@@ -124,7 +124,9 @@ body {
     overflow: hidden;
     padding: 0;
     gap: 0;
-    max-width: none;
+    max-width: 1440px;
+    width: 100%;
+    margin: 0 auto;
     align-items: stretch;
   }
 
@@ -136,7 +138,7 @@ body {
 
   .preview-pane {
     overflow-y: auto;
-    padding: 1.15rem 1.5rem 2rem;
+    padding: 1.15rem 1.5rem 1.25rem;
   }
 }
 
@@ -160,6 +162,10 @@ body {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 1rem;
+}
+
+.app-header-inner.admin-header-inner {
+  max-width: 1200px;
 }
 
 /* Containers */
@@ -487,6 +493,8 @@ body {
 /* Segmented Control */
 .segmented {
   display: flex;
+  min-width: 0;
+  overflow: hidden;
   background: var(--bg-surface);
   border: 1px solid var(--border-glass);
   border-radius: var(--radius-sm);
@@ -496,6 +504,7 @@ body {
 
 .segmented button {
   flex: 1;
+  min-width: 0;
   padding: 0.36rem 0.45rem;
   font-size: 0.78rem;
   font-weight: 600;
@@ -682,9 +691,9 @@ body {
   flex-direction: column;
   gap: 0.9rem;
   min-width: 0;
-  max-width: 1080px;
+  max-width: none;
   width: 100%;
-  margin: 0 auto;
+  margin: 0;
 }
 
 .preview-toolbar {
@@ -713,12 +722,12 @@ body {
 }
 
 .paper-stage {
-  padding: 1.35rem;
+  padding: 1.1rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 440px;
+  min-height: 400px;
 }
 
 .paper-frame {
@@ -734,7 +743,7 @@ body {
 }
 
 .paper-frame.landscape {
-  max-width: 920px;
+  max-width: 860px;
 }
 
 .inline-note {

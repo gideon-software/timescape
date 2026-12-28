@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080">
+  <defs>
+    <linearGradient id="tsb-sky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0284c7" />
+      <stop offset="46%" stop-color="#38bdf8" />
+      <stop offset="72%" stop-color="#7dd3fc" />
+      <stop offset="100%" stop-color="#fde68a" />
+    </linearGradient>
+    <radialGradient id="tsb-halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.55" />
+      <stop offset="55%" stop-color="#fde68a" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#fde68a" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="tsb-sun" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fef9c3" />
+      <stop offset="55%" stop-color="#fbbf24" />
+      <stop offset="100%" stop-color="#f59e0b" />
+    </linearGradient>
+    <linearGradient id="tsb-hill-back" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#86efac" />
+      <stop offset="100%" stop-color="#16a34a" />
+    </linearGradient>
+    <linearGradient id="tsb-hill-front" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#22c55e" />
+      <stop offset="100%" stop-color="#15803d" />
+    </linearGradient>
+    <filter id="tsb-shadow" x="-10%" y="-20%" width="120%" height="150%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#064e3b" flood-opacity="0.28" />
+    </filter>
+    <clipPath id="tsb-above-hill">
+      <path d="M0 0 H1920 V590 Q1620 545 1290 590 T590 575 Q270 540 0 595 Z" />
+    </clipPath>
+  </defs>
+
+  <!-- Dawn sky -->
+  <rect x="0" y="0" width="1920" height="1080" fill="url(#tsb-sky)" />
+
+  <!-- Warm ambient sun halo -->
+  <circle cx="960" cy="565" r="655.75" fill="url(#tsb-halo)" />
+
+  <!-- Soft drifting clouds -->
+  <g fill="#ffffff" opacity="0.58">
+    <ellipse cx="320" cy="215" rx="165" ry="48" />
+    <ellipse cx="425" cy="190" rx="100" ry="42" />
+    <ellipse cx="210" cy="222" rx="85" ry="30" />
+    <ellipse cx="1580" cy="260" rx="150" ry="42" />
+    <ellipse cx="1495" cy="240" rx="82" ry="34" />
+    <ellipse cx="1310" cy="145" rx="115" ry="26" opacity="0.55" />
+  </g>
+
+  <!-- Rising golden clock-sun -->
+  <g clip-path="url(#tsb-above-hill)">
+    <circle cx="960" cy="565" r="305" fill="url(#tsb-sun)" />
+    <g stroke="#92400e" stroke-width="18" stroke-linecap="round" opacity="0.62">
+      <line x1="960" y1="294" x2="960" y2="332" />
+      <line x1="770.9" y1="375.9" x2="807.5" y2="412.5" />
+      <line x1="1149.1" y1="375.9" x2="1112.5" y2="412.5" />
+      <line x1="689" y1="565" x2="727" y2="565" opacity="0.5" />
+      <line x1="1231" y1="565" x2="1193" y2="565" opacity="0.5" />
+    </g>
+    <g stroke="#1e293b" stroke-width="30" stroke-linecap="round">
+      <line x1="960" y1="565" x2="960" y2="382" />
+      <line x1="960" y1="565" x2="1100.3" y2="488.75" />
+    </g>
+    <circle cx="960" cy="565" r="28" fill="#1e293b" />
+  </g>
+
+  <!-- Rolling back meadow hill -->
+  <path d="M0 595 Q270 540 590 575 T1290 590 Q1620 545 1920 590 V1080 H0 Z" fill="url(#tsb-hill-back)" />
+
+  <!-- Sunlit golden rim highlight -->
+  <path d="M0 595 Q270 540 590 575 T1290 590 Q1620 545 1920 590" fill="none" stroke="#fef3c7" stroke-width="12" opacity="0.72" />
+
+  <!-- Foreground deeper green hill -->
+  <path d="M0 660 Q520 585 980 635 T1920 650 V1080 H0 Z" fill="url(#tsb-hill-front)" />
+
+  <!-- Wordmark centered in the green field -->
+  <g filter="url(#tsb-shadow)">
+    <text
+      x="960"
+      y="842"
+      text-anchor="middle"
+      dominant-baseline="central"
+      fill="#ffffff"
+      font-family="Plus Jakarta Sans"
+      font-size="168"
+      font-weight="800"
+      letter-spacing="-4.2"
+    >Timescape</text>
+  </g>
+</svg>

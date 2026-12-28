@@ -630,46 +630,44 @@ export default function HomePage() {
                   ))}
                 </div>
 
-                <div className="field-row">
-                  <div className="field-group">
-                    <label className="field-label" htmlFor="ts-font">
-                      Font family
-                    </label>
-                    <select
-                      id="ts-font"
-                      className="field-select"
-                      value={config.fontFamily}
-                      onChange={(e) =>
-                        update(
-                          "fontFamily",
-                          e.target.value as SupportedFontFamily
-                        )
-                      }
-                    >
-                      {SUPPORTED_FONT_FAMILIES.map((f) => (
-                        <option key={f} value={f}>
-                          {f}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                <div className="field-group">
+                  <label className="field-label" htmlFor="ts-font">
+                    Font family
+                  </label>
+                  <select
+                    id="ts-font"
+                    className="field-select"
+                    value={config.fontFamily}
+                    onChange={(e) =>
+                      update(
+                        "fontFamily",
+                        e.target.value as SupportedFontFamily
+                      )
+                    }
+                  >
+                    {SUPPORTED_FONT_FAMILIES.map((f) => (
+                      <option key={f} value={f}>
+                        {f}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-                  <div className="field-group">
-                    <span className="field-label">Text size</span>
-                    <div className="segmented" role="group" aria-label="Text size">
-                      {(["compact", "normal", "large"] as FontScale[]).map(
-                        (s) => (
-                          <button
-                            key={s}
-                            type="button"
-                            className={config.fontScale === s ? "active" : ""}
-                            onClick={() => update("fontScale", s)}
-                          >
-                            {s.charAt(0).toUpperCase() + s.slice(1)}
-                          </button>
-                        )
-                      )}
-                    </div>
+                <div className="field-group">
+                  <span className="field-label">Text size</span>
+                  <div className="segmented" role="group" aria-label="Text size">
+                    {(["compact", "normal", "large"] as FontScale[]).map(
+                      (s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          className={config.fontScale === s ? "active" : ""}
+                          onClick={() => update("fontScale", s)}
+                        >
+                          {s.charAt(0).toUpperCase() + s.slice(1)}
+                        </button>
+                      )
+                    )}
                   </div>
                 </div>
 
